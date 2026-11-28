@@ -1,13 +1,6 @@
 const config = window.QUEST_CONFIG;
 const root = document.querySelector('#app');
-const storageKey = 'karina-quest:' + config.revision;
 let state = { step: -1, completed: 0, celebration: false };
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && Number.isInteger(saved.completed) && saved.completed >= 0 && saved.completed <= config.tasks.length) {
-    state = { step: saved.completed ? saved.completed : -1, completed: saved.completed, celebration: false };
-  }
-} catch {}
 let selection = null;
 let sequence = [];
 let attempts = 0;
@@ -22,9 +15,6 @@ function button(text, handler, className = 'primary') {
   node.type = 'button';
   node.addEventListener('click', handler);
   return node;
-}
-function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ completed: state.completed })); } catch {}
 }
 function normalize(value) {
   return value.toLocaleLowerCase('ru').replaceAll('ё', 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -175,7 +165,7 @@ function stickerWindow(crop, className = 'reaction-sticker') {
 }
 function complete(assisted = false) {
   const taskIndex = state.step;
-  state.completed = Math.max(state.completed, taskIndex + 1); save();
+  state.completed = Math.max(state.completed, taskIndex + 1);
   const layout = element('section', undefined, 'quest-layout screen');
   const card = element('div', undefined, 'card success-card');
   const task = config.tasks[taskIndex];
@@ -243,7 +233,7 @@ function requestRestart() {
   dialog.append(element('h2', 'Начать сначала?'), element('p', 'Пройденные задания сбросятся.'));
   const actions = element('div', undefined, 'actions');
   actions.append(button('Продолжить квест', () => dialog.close(), 'text-button'), button('Начать заново', () => {
-    state = { step: -1, completed: 0, celebration: false }; save(); dialog.close(); render();
+    state = { step: -1, completed: 0, celebration: false }; dialog.close(); render();
   }));
   dialog.append(actions); dialog.addEventListener('close', () => dialog.remove()); document.body.append(dialog); dialog.showModal();
 }
@@ -251,4 +241,10 @@ document.querySelector('#demo').hidden = !config.demo;
 document.querySelector('#demo').textContent = 'Черновик · осталось выбрать тайник';
 document.querySelector('#restart').addEventListener('click', requestRestart);
 document.querySelector('.wordmark').addEventListener('click', event => { event.preventDefault(); requestRestart(); });
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    state = { step: -1, completed: 0, celebration: false };
+    render();
+  }
+});
 render();
